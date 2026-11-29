@@ -48,7 +48,7 @@ function App() {
   const loadData = async (date) => {
     try {
       const [resAnalytics, resSchedule] = await Promise.all([
-        fetch(`/api/analytics?date=${date}`),
+        fetch(`${API.ANALYTICS}?date=${date}`),
         fetch(`${API.CALENDAR}/day?date=${date}`),
       ]);
 

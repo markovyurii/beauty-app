@@ -169,5 +169,7 @@ app.use('/api/clients', clientRoutes);
 app.use('/api/appointments', appointmentRoutes);
 app.use('/api/calendar', calendarRoutes);
 
+app.get('/', (req, res) => res.send('Сервер Studio 23 API працює!'));
+
 // КРИТИЧНО ДЛЯ VERCEL: Експортуємо наш додаток (запуск через app.listen у хмарі робить сам Vercel)
 module.exports = app;
