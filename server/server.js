@@ -68,6 +68,7 @@ app.use(async (req, res, next) => {
 
     res.status(503).json({
       error: 'База даних тимчасово недоступна',
+      reason: error.message,
     });
   }
 });
