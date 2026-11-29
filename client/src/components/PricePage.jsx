@@ -1,25 +1,56 @@
 import React from 'react';
+import { Tag, Plus, Clock, Trash2 } from 'lucide-react';
 
-function PricePage({ services, setIsNewServicePopupOpen, handleDeleteService }) {
+function PricePage({
+  services,
+  setIsNewServicePopupOpen,
+  handleDeleteService,
+}) {
   return (
-    <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-xs space-y-4 animate-fade-in">
+    <div className="bg-white dark:bg-slate-900 dark:border-slate-800 p-5 rounded-2xl border border-slate-100 shadow-xs space-y-4 animate-fade-in">
       <div className="flex justify-between items-center">
-        <h2 className="text-lg font-black text-slate-800">🛠 Поточний прайс</h2>
-        <button type="button" onClick={() => setIsNewServicePopupOpen(true)} className="bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold px-3 py-2 rounded-xl cursor-pointer transition-all shadow-xs shadow-pink-100">+ Нова послуга</button>
+        <h2 className="flex items-center gap-1.5 justify-center text-lg dark:text-slate-100 font-black text-slate-800">
+          <Tag size={20} className="text-pink-600" /> Поточний прайс
+        </h2>
+        <button
+          type="button"
+          onClick={() => setIsNewServicePopupOpen(true)}
+          className="bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold px-3 py-2 rounded-xl cursor-pointer transition-all shadow-xs shadow-pink-100 dark:shadow-none flex items-center gap-1.5 justify-center"
+        >
+          <Plus size={16} className="text-white" /> Нова послуга
+        </button>
       </div>
-      <div className="divide-y divide-slate-100">
-        {services.length === 0 ? <p className="text-slate-400 text-center py-4 text-sm">Прайс порожній...</p> : services.map(s => (
-          <div key={s._id} className="flex justify-between items-center py-3">
-            <div>
-              <p className="font-bold text-slate-800 text-sm">{s.name}</p>
-              <span className="text-[10px] text-slate-400 font-bold bg-slate-100 px-1.5 py-0.5 rounded-md">⏱ {s.duration || 60} хв</span>
+      <div className="divide-y divide-slate-100 dark:divide-slate-800">
+        {services.length === 0 ? (
+          <p className="text-slate-400 text-center py-4 text-sm">
+            Прайс порожній...
+          </p>
+        ) : (
+          services.map((s) => (
+            <div key={s._id} className="flex justify-between items-center py-3">
+              <div>
+                <p className="font-bold text-slate-800 text-sm dark:text-slate-100">
+                  {s.name}
+                </p>
+                <span className=" w-fit flex items-center  self-start gap-1 text-[10px] text-slate-400 font-bold bg-slate-100 dark:bg-slate-800 dark:text-slate-400 px-1.5 py-0.5 rounded-md">
+                  <Clock size={12} /> {s.duration || 60} хв
+                </span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="font-extrabold text-pink-600 text-sm">
+                  {s.price} ₴
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteService(s._id)}
+                  className="text-slate-300  text-xs p-1  cursor-pointer transition-colors"
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-3">
-              <span className="font-extrabold text-pink-600 text-sm">{s.price} ₴</span>
-              <button type="button" onClick={() => handleDeleteService(s._id)} className="text-slate-300 hover:text-red-500 text-xs p-1 cursor-pointer transition-colors">❌</button>
-            </div>
-          </div>
-        ))}
+          ))
+        )}
       </div>
     </div>
   );

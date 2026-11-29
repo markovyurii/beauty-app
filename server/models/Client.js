@@ -1,26 +1,30 @@
 const mongoose = require('mongoose');
-const ClientSchema = new mongoose.Schema (
+const ClientSchema = new mongoose.Schema(
   {
     name: {
       type: String,
       required: [true, 'Імʼя клієнта обовʼязкове'],
-      trim: true
+      trim: true,
     },
     phone: {
       type: String,
       required: [true, 'Номер телефону обовʼязковий'],
-      unique: true,
-      trim: true
+      trim: true,
     },
     notes: {
-            type: String,
-            default: '',
-            trim: true
-        }
+      type: String,
+      default: '',
+      trim: true,
+    },
+    masterId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
   },
-  {
-        timestamps: true
-    }
 
-)
+  {
+    timestamps: true,
+  },
+);
 module.exports = mongoose.model('Client', ClientSchema);

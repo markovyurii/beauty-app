@@ -1,11 +1,38 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom';
-import { API } from './api';
+import {
+  Calendar,
+  Users,
+  Tag,
+  LogOut,
+  Moon,
+  Sun,
+  UserPen,
+  X,
+  Clock,
+  MessageCircle,
+  Pencil,
+  Trash2,
+  CalendarPlus,
+  Phone,
+  Sparkles,
+} from 'lucide-react';
+
+import { API, authFetch } from './api';
 import CalendarPage from './components/CalendarPage';
 import ClientsPage from './components/ClientsPage';
 import PricePage from './components/PricePage';
+import AuthPage from './components/AuthPage';
 
 function App() {
+  const [user, setUser] = useState(() => {
+    const savedUser = localStorage.getItem('user');
+    return savedUser ? JSON.parse(savedUser) : null;
+  });
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    return localStorage.getItem('theme') === 'dark';
+  }); // Стейт для відкриття/закриття меню профілю (вихід, налаштування)
   // Дані з бази
   const [services, setServices] = useState([]);
   const [analytics, setAnalytics] = useState({
@@ -44,12 +71,25 @@ function App() {
   const [appointmentPrice, setAppointmentPrice] = useState('');
   const [editingAppointmentId, setEditingAppointmentId] = useState(null);
 
+  // Функція перемикання теми
+  const toggleTheme = () => {
+    setIsDarkMode((prev) => {
+      const nextTheme = !prev;
+      localStorage.setItem('theme', nextTheme ? 'dark' : 'light');
+      return nextTheme;
+    });
+  };
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDarkMode);
+  }, [isDarkMode]);
+
   // Завантаження денних даних
   const loadData = async (date) => {
     try {
       const [resAnalytics, resSchedule] = await Promise.all([
-        fetch(`${API.ANALYTICS}?date=${date}`),
-        fetch(`${API.CALENDAR}/day?date=${date}`),
+        authFetch(`${API.ANALYTICS}?date=${date}`),
+        authFetch(`${API.CALENDAR}/day?date=${date}`),
       ]);
 
       setAnalytics(await resAnalytics.json());
@@ -65,7 +105,7 @@ function App() {
     try {
       const year = currentDate.getFullYear();
       const month = currentDate.getMonth();
-      const res = await fetch(
+      const res = await authFetch(
         `${API.CALENDAR}/month-stats?year=${year}&month=${month}`,
       );
       setMonthStats(await res.json());
@@ -77,7 +117,7 @@ function App() {
 
   const loadClientsData = async () => {
     try {
-      const res = await fetch(API.CLIENTS);
+      const res = await authFetch(API.CLIENTS);
 
       if (!res.ok) {
         throw new Error(`Помилка завантаження клієнтів: ${res.status}`);
@@ -97,19 +137,22 @@ function App() {
 
   // Базові завантаження при старті
   useEffect(() => {
-    fetch(API.SERVICES)
+    if (!user) return;
+    authFetch(API.SERVICES)
       .then((res) => res.json())
       .then((data) => setServices(data));
     loadClientsData();
-  }, []);
+  }, [user]);
 
   useEffect(() => {
+    if (!user) return;
     loadData(selectedDate);
-  }, [selectedDate]);
+  }, [selectedDate, user]);
 
   useEffect(() => {
+    if (!user) return;
     loadMonthStats();
-  }, [currentDate]);
+  }, [currentDate, user]);
 
   // Функції календаря
   const getDaysInMonth = () => {
@@ -163,7 +206,7 @@ function App() {
   const handleAddService = async (e) => {
     e.preventDefault();
     try {
-      const responce = await fetch(API.SERVICES, {
+      const responce = await authFetch(API.SERVICES, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -178,7 +221,7 @@ function App() {
         setDuration('60');
         setIsNewServicePopupOpen(false);
         loadData(selectedDate);
-        const r = await fetch(API.SERVICES);
+        const r = await authFetch(API.SERVICES);
         setServices(await r.json());
       }
     } catch (error) {
@@ -195,7 +238,7 @@ function App() {
         ? `${API.APPOINTMENTS}/${editingAppointmentId}`
         : API.APPOINTMENTS;
       const method = isEditing ? 'PUT' : 'POST';
-      const responce = await fetch(url, {
+      const responce = await authFetch(url, {
         method: method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -227,7 +270,7 @@ function App() {
   const handleDeletedAppointment = async (id) => {
     if (!window.confirm('Видалити цей запис клієнта?')) return;
     try {
-      const res = await fetch(`${API.APPOINTMENTS}/${id}`, {
+      const res = await authFetch(`${API.APPOINTMENTS}/${id}`, {
         method: 'DELETE',
       });
       if (res.ok) loadData(selectedDate);
@@ -254,10 +297,12 @@ function App() {
   const handleDeleteService = async (id) => {
     if (!window.confirm('Видалити цю послугу з прайс-листа?')) return;
     try {
-      const res = await fetch(`${API.SERVICES}/${id}`, { method: 'DELETE' });
+      const res = await authFetch(`${API.SERVICES}/${id}`, {
+        method: 'DELETE',
+      });
       if (res.ok) {
         // Оновлюємо список послуг на екрані
-        const r = await fetch('/api/services');
+        const r = await authFetch(API.SERVICES);
         setServices(await r.json());
       }
     } catch (error) {
@@ -273,7 +318,7 @@ function App() {
     )
       return;
     try {
-      const res = await fetch(`${API.CLIENTS}/${id}`, { method: 'DELETE' });
+      const res = await authFetch(`${API.CLIENTS}/${id}`, { method: 'DELETE' });
       if (res.ok) {
         loadClientsData();
         loadMonthStats();
@@ -314,7 +359,7 @@ function App() {
       setClients((prev) =>
         prev.map((c) => (c._id === clientId ? { ...c, notes: newNotes } : c)),
       );
-      await fetch(`${API.CLIENTS}/${clientId}/notes`, {
+      await authFetch(`${API.CLIENTS}/${clientId}/notes`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ notes: newNotes }),
@@ -324,17 +369,69 @@ function App() {
     }
   };
 
+  //Функція виходу з кабінету майстра
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setUser(null);
+  };
+
+  if (!user) {
+    return <AuthPage onLoginSuccess={(userData) => setUser(userData)} />;
+  }
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-slate-50 text-slate-800 antialiased p-4 font-sans">
+      <div
+        className={`min-h-screen antialiased p-4 font-sans transition-colors ${
+          isDarkMode
+            ? 'bg-slate-950 text-slate-100'
+            : 'bg-slate-100 text-slate-800'
+        }`}
+      >
         <div className="max-w-md mx-auto px-4 pt-4 space-y-4">
-          <header className="text-center py-2">
-            <h1 className="text-2xl font-black tracking-tight text-pink-600">
-              Beauty Assistant
-            </h1>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Особистий кабінет майстра
-            </p>
+          <header className="flex justify-between items-center px-4 py-3 rounded-2xl border shadow-2xs bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800">
+            <div>
+              <h1 className="text-lg font-black tracking-tight text-pink-600 leading-none">
+                Студія 23
+              </h1>
+              <p className="text-[11px] text-slate-400 font-medium mt-1">
+                Кабінет майстра
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2.5 relative ">
+              <span
+                className="w-8 h-8 rounded-full bg-pink-600 text-white font-black flex items-center justify-center cursor-pointer"
+                onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
+              >
+                {user.name.charAt(0).toUpperCase()}
+              </span>
+              {isProfileMenuOpen && (
+                <div
+                  className="flex flex-col  top-full p-2 gap-1 absolute right-0 mt-2 w-48 rounded-2xl shadow-xl border z-50 bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700"
+                  onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
+                >
+                  <button className=" flex gap-2 items-center justify-start px-3 py-1.5 text-xs font-bold text-slate-400 hover:text-pink-500 bg-slate-50 hover:bg-pink-50 px-2.5 py-1 rounded-xl border border-slate-100 cursor-pointer transition-colors dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300">
+                    <UserPen size={14} /> Редагувати профіль
+                  </button>
+                  <button
+                    onClick={() => toggleTheme()}
+                    className="flex gap-2 items-centerjustify-start px-3 py-1.5 text-xs font-bold text-slate-400 hover:text-pink-500 bg-slate-50 hover:bg-pink-50 px-2.5 py-1 rounded-xl border border-slate-100 cursor-pointer transition-colors dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300"
+                  >
+                    {isDarkMode ? <Sun size={14} /> : <Moon size={14} />}{' '}
+                    Змінити тему
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    title="Вийти з акаунта"
+                    className=" flex gap-2 items-center justify-start px-3 py-1.5 text-xs font-bold text-slate-400 hover:text-pink-500 bg-slate-50 hover:bg-pink-50 px-2.5 py-1 rounded-xl border border-slate-100 cursor-pointer transition-colors dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300"
+                  >
+                    <LogOut size={14} /> Вийти
+                  </button>
+                </div>
+              )}
+            </div>
           </header>
           <Routes>
             <Route
@@ -379,10 +476,10 @@ function App() {
           {/* ========================================== */}
           {isDayPopupOpen && (
             <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-              <div className="bg-white w-full max-w-sm rounded-2xl border border-slate-100 p-5 shadow-xl max-h-[85vh] flex flex-col">
+              <div className="bg-white dark:bg-slate-900 dark:border-slate-800 w-full max-w-sm rounded-2xl border border-slate-100 p-5 shadow-xl max-h-[85vh] flex flex-col">
                 {/* Шапка попапу */}
                 <div className="flex justify-between items-center mb-3">
-                  <h3 className="font-black text-slate-800 text-sm uppercase tracking-wider">
+                  <h3 className="font-black text-slate-800 dark:text-slate-100 text-sm uppercase tracking-wider">
                     Розклад:{' '}
                     {new Date(selectedDate).toLocaleDateString('uk-UA', {
                       day: 'numeric',
@@ -397,12 +494,12 @@ function App() {
                     }}
                     className="text-slate-400 hover:text-slate-600 font-bold text-lg cursor-pointer"
                   >
-                    ✕
+                    <X size={20} />
                   </button>
                 </div>
 
                 {/* Цілодобова погодинна сітка годин */}
-                <div className="space-y-1 overflow-y-auto flex-1 pr-1 bg-slate-50/50 p-2 rounded-xl border border-slate-100">
+                <div className="space-y-1 overflow-y-auto flex-1 pr-1 bg-slate-50/50 p-2 rounded-xl border border-slate-100 dark:bg-slate-950/50 dark:border-slate-800">
                   {daySchedule.map((slot, index) => {
                     // ХИТРИЙ ФІЛЬТР: якщо цей слот зайнятий, і він є ДРУГИМ чи ТРЕТІМ годиною того самого візиту — пропускаємо його (ховаємо)
                     if (slot.isBusy && slot.id) {
@@ -418,13 +515,13 @@ function App() {
                         <div
                           key={slot.time}
                           onClick={() => handleFreeSlotClick(slot.time)}
-                          className="flex justify-between items-center px-3 py-2 bg-white border border-slate-100 text-slate-400 hover:border-pink-300 rounded-xl text-xs font-medium cursor-pointer transition-all"
+                          className="flex justify-between items-center px-3 py-2 bg-white dark:bg-slate-900 border border-slate-100  dark:border-slate-800 text-slate-400 hover:border-pink-300 rounded-xl text-xs font-medium cursor-pointer transition-all"
                         >
                           <div className="flex items-center gap-3">
-                            <span className="font-bold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500">
+                            <span className="font-bold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
                               {slot.time}
                             </span>
-                            <span className="italic text-[11px] text-slate-300">
+                            <span className="italic text-[11px] text-slate-300 dark:text-slate-500">
                               Вільна година (записати)
                             </span>
                           </div>
@@ -449,15 +546,15 @@ function App() {
                     return (
                       <div
                         key={slot.id}
-                        className="bg-pink-100/70 border border-pink-200/40 text-pink-900 rounded-xl p-3 flex justify-between items-center shadow-2xs relative overflow-hidden"
+                        className="bg-pink-100/70 border border-pink-200/40 text-pink-900 rounded-xl p-3 flex justify-between items-center shadow-2xs relative overflow-hidden dark:bg-pink-950/40 dark:border-pink-800/40"
                       >
                         <div className="absolute left-0 top-0 bottom-0 w-1 bg-pink-500"></div>
                         <div className="pl-1.5 space-y-1">
-                          <span className="inline-block bg-pink-200 text-pink-700 font-extrabold text-[9px] px-1.5 py-0.5 rounded-md tracking-wider">
-                            🕒 {slot.time} - {endTime}
+                          <span className="flex gap-2 items-center justify-center w-fit bg-pink-200 text-pink-700 dark:bg-pink-900/60 dark:text-pink-300 font-extrabold text-[9px] px-1.5 py-0.5 rounded-md tracking-wider">
+                            <Clock size={11} /> {slot.time} - {endTime}
                           </span>
                           <div>
-                            <span className="font-bold text-slate-800 text-sm block leading-tight">
+                            <span className="font-bold text-slate-800 dark:text-slate-100 text-sm block leading-tight">
                               {slot.clientName}
                             </span>
                             <span className="text-[10px] text-pink-600 font-bold">
@@ -471,7 +568,7 @@ function App() {
                           title="Нагадати в месенджер"
                           className="text-slate-400 hover:text-blue-500 text-sm p-1 cursor-pointer transition-colors"
                         >
-                          💬
+                          <MessageCircle size={15} />
                         </button>
                         <button
                           type="button"
@@ -479,10 +576,10 @@ function App() {
                           className="text-slate-400 hover:text-amber-500 text-sm p-1 cursor-pointer transition-colors"
                           title="Редагувати запис"
                         >
-                          ✏️
+                          <Pencil size={15} />
                         </button>
                         <div className="flex items-center gap-2">
-                          <span className="font-extrabold text-slate-700 bg-white/80 px-2 py-0.5 rounded-md text-[11px]">
+                          <span className="font-extrabold text-slate-700 dark:bg-slate-900 dark:text-slate-200 bg-white/80 px-2 py-0.5 rounded-md text-[11px]">
                             {slot.price} ₴
                           </span>
                           <button
@@ -490,7 +587,7 @@ function App() {
                             onClick={() => handleDeletedAppointment(slot.id)}
                             className="text-slate-400 hover:text-red-500 cursor-pointer p-1"
                           >
-                            ❌
+                            <Trash2 size={15} />
                           </button>
                         </div>
                       </div>
@@ -506,15 +603,20 @@ function App() {
           {/* ========================================== */}
           {isAppointmentPopupOpen && (
             <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-              <div className="bg-white w-full max-w-sm rounded-2xl p-5 shadow-xl space-y-4 relative overflow-visible">
+              <div className="bg-white dark:bg-slate-900 dark:border dark:border-slate-800 w-full max-w-sm rounded-2xl p-5 shadow-xl space-y-4 relative overflow-visible">
                 <div className="flex justify-between items-center">
-                  <h2 className="text-md font-extrabold text-slate-800 flex items-center gap-1.5">
+                  <h2 className="text-md font-extrabold text-slate-800 dark:text-slate-100 flex  items-center gap-1.5">
                     {editingAppointmentId ? (
                       // Якщо ми редагуємо — просто пишемо чистий текст
-                      <span>✏️ Редагування запису</span>
+                      <span className="flex items-center gap-1.5">
+                        <Pencil size={16} /> Редагування запису
+                      </span>
                     ) : (
                       // Якщо створюємо новий — виводимо час, але страхуємося через "|| ''" на випадок порожнечі
-                      <span>📅 Запис на {appointmentTime || '09:00'}</span>
+                      <span className="flex items-center gap-1.5">
+                        <CalendarPlus size={16} /> Запис на{' '}
+                        {appointmentTime || '09:00'}
+                      </span>
                     )}
                   </h2>
                   <button
@@ -528,7 +630,7 @@ function App() {
                     }}
                     className="text-slate-400 hover:text-slate-600 font-bold cursor-pointer"
                   >
-                    ✕
+                    <X size={20} />
                   </button>
                 </div>
                 <form onSubmit={handleAddAppointment} className="space-y-3">
@@ -543,7 +645,7 @@ function App() {
                       onChange={(e) => setClientName(e.target.value)}
                       required
                       placeholder="Введіть ім'я"
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-hidden focus:border-pink-500 focus:bg-white"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-hidden focus:border-pink-500 focus:bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:focus:bg-slate-800"
                     />
 
                     {/* ПІДКАЗКИ ПРИ ПОШУКУ ПО ІМЕНІ */}
@@ -552,7 +654,7 @@ function App() {
                         c.name.toLowerCase().includes(clientName.toLowerCase()),
                       ).length > 0 &&
                       !clients.some((c) => c.name === clientName) && (
-                        <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-100 rounded-xl shadow-lg z-50 max-h-[110px] overflow-y-auto divide-y divide-slate-50">
+                        <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-100 rounded-xl shadow-lg z-50 max-h-[110px] overflow-y-auto divide-y divide-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:divide-slate-700">
                           {clients
                             .filter((c) =>
                               c.name
@@ -568,11 +670,11 @@ function App() {
                                 }}
                                 className="px-3 py-2 text-xs hover:bg-pink-50/50 cursor-pointer flex justify-between items-center"
                               >
-                                <span className="font-bold text-slate-700">
+                                <span className="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1">
                                   {c.name}
                                 </span>
-                                <span className="text-slate-400">
-                                  📞 {c.phone}
+                                <span className="text-slate-400 flex items-center gap-1">
+                                  <Phone size={11} /> {c.phone}
                                 </span>
                               </div>
                             ))}
@@ -594,7 +696,7 @@ function App() {
                       required
                       maxLength="10"
                       placeholder="380..."
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-hidden focus:border-pink-500 focus:bg-white font-medium"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-hidden focus:border-pink-500 focus:bg-white font-medium dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:focus:bg-slate-800"
                     />
 
                     {/* ПІДКАЗКИ ПРИ ПОШУКУ ПО НОМЕРУ */}
@@ -602,7 +704,7 @@ function App() {
                       clients.filter((c) => c.phone.includes(clientPhone))
                         .length > 0 &&
                       !clients.some((c) => c.phone === clientPhone) && (
-                        <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-100 rounded-xl shadow-lg z-50 max-h-[110px] overflow-y-auto divide-y divide-slate-50">
+                        <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-100 rounded-xl shadow-lg z-50 max-h-[110px] overflow-y-auto divide-y divide-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:divide-slate-700 ">
                           {clients
                             .filter((c) => c.phone.includes(clientPhone))
                             .map((c) => (
@@ -614,11 +716,11 @@ function App() {
                                 }}
                                 className="px-3 py-2 text-xs hover:bg-pink-50/50 cursor-pointer flex justify-between items-center"
                               >
-                                <span className="font-bold text-slate-700">
+                                <span className="font-bold text-slate-700 dark:text-slate-200">
                                   {c.name}
                                 </span>
-                                <span className="text-slate-400">
-                                  📞 +{c.phone}
+                                <span className="text-slate-400 dark:text-slate-200 flex items-center gap-1">
+                                  <Phone size={11} /> +{c.phone}
                                 </span>
                               </div>
                             ))}
@@ -639,7 +741,7 @@ function App() {
                           setSelectedDate(newDate);
                         }}
                         required
-                        className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-hidden focus:border-pink-500 focus:bg-white"
+                        className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-hidden focus:border-pink-500 focus:bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:focus:bg-slate-800 dark:[color-scheme:dark]"
                       />
                     </div>
                     <div>
@@ -650,7 +752,7 @@ function App() {
                         value={appointmentTime || '09:00'}
                         onChange={(e) => setAppointmentTime(e.target.value)}
                         required
-                        className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-hidden focus:border-pink-500 focus:bg-white"
+                        className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-hidden focus:border-pink-500 focus:bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:focus:bg-slate-800"
                       >
                         {/* Генеруємо список робочих годин від 09:00 до 21:00 з кроком 30 хвилин для вибору */}
                         {Array.from({ length: 25 }).map((_, i) => {
@@ -671,11 +773,11 @@ function App() {
                               disabled={isTimeBusy}
                               className={
                                 isTimeBusy
-                                  ? 'text-slate-300 italic'
-                                  : 'text-slate-800 font-bold'
+                                  ? 'text-slate-400 dark:text-slate-500 italic bg-white dark:bg-slate-800'
+                                  : 'text-slate-800 dark:text-slate-100 font-bold bg-white dark:bg-slate-800'
                               }
                             >
-                              {tStr} {isTimeBusy ? '❌ (Зайнято)' : ''}
+                              {tStr} {isTimeBusy ? '(Зайнято)' : ''}
                             </option>
                           );
                         })}
@@ -690,7 +792,7 @@ function App() {
                       value={selectedService}
                       onChange={(e) => handleServiceChange(e.target.value)}
                       required
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-hidden focus:border-pink-500 focus:bg-white"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-hidden focus:border-pink-500 focus:bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:focus:bg-slate-800"
                     >
                       <option value="" disabled>
                         Оберіть послугу
@@ -712,12 +814,12 @@ function App() {
                       onChange={(e) => setAppointmentPrice(e.target.value)}
                       required
                       placeholder="Введіть вартість"
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-pink-600 focus:outline-hidden focus:border-pink-500 focus:bg-white"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-pink-600 focus:outline-hidden focus:border-pink-500 focus:bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:focus:bg-slate-800"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="w-full bg-pink-600 hover:bg-pink-700 text-white text-sm font-bold py-2.5 rounded-xl cursor-pointer shadow-xs shadow-pink-100"
+                    className="w-full bg-pink-600 hover:bg-pink-700 text-white text-sm font-bold py-2.5 rounded-xl cursor-pointer shadow-xs shadow-pink-100 dark:shadow-none"
                   >
                     Зберегти запис
                   </button>
@@ -731,17 +833,18 @@ function App() {
           {/* ========================================== */}
           {isNewServicePopupOpen && (
             <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-              <div className="bg-white w-full max-w-sm rounded-2xl p-5 shadow-xl space-y-4">
+              <div className="bg-white dark:bg-slate-900 dark:border dark:border-slate-800 w-full max-w-sm rounded-2xl p-5 shadow-xl space-y-4">
                 <div className="flex justify-between items-center">
-                  <h2 className="text-md font-extrabold text-slate-800">
-                    🛠 Додати послугу в прайс
+                  <h2 className="text-md font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                    <Sparkles size={16} className="text-pink-600" /> Додати
+                    послугу в прайс
                   </h2>
                   <button
                     type="button"
                     onClick={() => setIsNewServicePopupOpen(false)}
-                    className="text-slate-400 hover:text-slate-600 font-bold"
+                    className="text-slate-400 hover:text-slate-600 font-bold cursor-pointer"
                   >
-                    ✕
+                    <X size={20} />
                   </button>
                 </div>
                 <form onSubmit={handleAddService} className="space-y-3">
@@ -751,7 +854,7 @@ function App() {
                     onChange={(e) => setName(e.target.value)}
                     required
                     placeholder="Назва послуги"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-hidden focus:border-pink-500 focus:bg-white"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-hidden focus:border-pink-500 focus:bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:focus:bg-slate-800"
                   />
                   <input
                     type="number"
@@ -759,7 +862,7 @@ function App() {
                     onChange={(e) => setPrice(e.target.value)}
                     required
                     placeholder="Ціна (₴)"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-hidden focus:border-pink-500 focus:bg-white"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-hidden focus:border-pink-500 focus:bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:focus:bg-slate-800"
                   />
 
                   <div>
@@ -769,20 +872,50 @@ function App() {
                     <select
                       value={duration}
                       onChange={(e) => setDuration(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-hidden focus:border-pink-500 focus:bg-white"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-hidden focus:border-pink-500 focus:bg-white bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:focus:bg-slate-800"
                     >
-                      <option value="30">30 хвилин</option>
-                      <option value="60">1 година</option>
-                      <option value="90">1.5 години</option>
-                      <option value="120">2 години</option>
-                      <option value="150">2.5 години</option>
-                      <option value="180">3 години</option>
+                      <option
+                        className="bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                        value="30"
+                      >
+                        30 хвилин
+                      </option>
+                      <option
+                        className="bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                        value="60"
+                      >
+                        1 година
+                      </option>
+                      <option
+                        className="bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                        value="90"
+                      >
+                        1.5 години
+                      </option>
+                      <option
+                        className="bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                        value="120"
+                      >
+                        2 години
+                      </option>
+                      <option
+                        className="bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                        value="150"
+                      >
+                        2.5 години
+                      </option>
+                      <option
+                        className="bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                        value="180"
+                      >
+                        3 години
+                      </option>
                     </select>
                   </div>
 
                   <button
                     type="submit"
-                    className="w-full bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold py-2.5 rounded-xl cursor-pointer transition-all"
+                    className="w-full bg-pink-600 hover:bg-pink-700 text-white text-sm font-bold py-2.5 rounded-xl cursor-pointer transition-all"
                   >
                     Зберегти в прайс
                   </button>
@@ -792,7 +925,7 @@ function App() {
           )}
           {/* ПРОФЕСІЙНЕ НАВІГАЦІЙНЕ МЕНЮ НА NAVLINK    */}
           {/* ========================================== */}
-          <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200/80 px-4 py-2.5 flex justify-around items-center z-40 shadow-xl shadow-slate-900/10">
+          <nav className="bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-800 fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200/80 px-4 py-2.5 flex justify-around items-center z-40 shadow-xl shadow-slate-900/10">
             {/* Кнопка сторінки Календаря (Головна) */}
             <NavLink
               to="/"
@@ -801,7 +934,10 @@ function App() {
               }) => `flex flex-col items-center gap-0.5 text-[11px] font-bold transition-all cursor-pointer 
       ${isActive ? 'text-pink-600 scale-105' : 'text-slate-400 hover:text-slate-600'}`}
             >
-              <span className="text-lg">📅</span> Календар
+              <span className="text-lg">
+                <Calendar size={20} />
+              </span>{' '}
+              Календар
             </NavLink>
 
             {/* Кнопка сторінки Бази Клієнток */}
@@ -812,7 +948,10 @@ function App() {
               }) => `flex flex-col items-center gap-0.5 text-[11px] font-bold transition-all cursor-pointer 
       ${isActive ? 'text-pink-600 scale-105' : 'text-slate-400 hover:text-slate-600'}`}
             >
-              <span className="text-lg">👥</span> Клієнти
+              <span className="text-lg">
+                <Users size={20} />
+              </span>{' '}
+              Клієнти
             </NavLink>
 
             {/* Кнопка сторінки Прайс-листа */}
@@ -823,7 +962,10 @@ function App() {
               }) => `flex flex-col items-center gap-0.5 text-[11px] font-bold transition-all cursor-pointer 
       ${isActive ? 'text-pink-600 scale-105' : 'text-slate-400 hover:text-slate-600'}`}
             >
-              <span className="text-lg">🛠</span> Прайс-лист
+              <span className="text-lg">
+                <Tag size={20} />
+              </span>{' '}
+              Прайс-лист
             </NavLink>
           </nav>
         </div>

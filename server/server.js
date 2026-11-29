@@ -11,6 +11,10 @@ const serviceRoutes = require('./routes/serviceRoutes');
 const clientRoutes = require('./routes/clientRoutes');
 const appointmentRoutes = require('./routes/appointmentRoutes');
 const calendarRoutes = require('./routes/calendarRoutes');
+const authRoutes = require('./routes/authRoutes');
+
+//Імпортуємо authMiddleware для авторизації
+const authMiddleware = require('./middleware/authMiddleware');
 
 const app = express();
 
@@ -76,7 +80,7 @@ app.use(async (req, res, next) => {
 // ==========================================
 // 📊 ЕНДПОІНТ АНАЛІТИКИ (ЗАЛІЗОБЕТОННО ВИПРАВЛЕНИЙ З $)
 // ==========================================
-app.get('/api/analytics', async (req, res) => {
+app.get('/api/analytics', authMiddleware, async (req, res) => {
   try {
     const queryDate = req.query.date ? new Date(req.query.date) : new Date();
 
@@ -112,6 +116,7 @@ app.get('/api/analytics', async (req, res) => {
       Appointment.aggregate([
         {
           $match: {
+            masterId: new mongoose.Types.ObjectId(req.user.userId),
             date: {
               $gte: startOfDay,
               $lte: endOfDay,
@@ -129,6 +134,7 @@ app.get('/api/analytics', async (req, res) => {
       Appointment.aggregate([
         {
           $match: {
+            masterId: new mongoose.Types.ObjectId(req.user.userId),
             date: {
               $gte: startOfMonth,
               $lt: endOfMonth,
@@ -164,12 +170,18 @@ app.get('/api/analytics', async (req, res) => {
 // ==========================================
 // 🛣 ПІДКЛЮЧЕННЯ РОУТЕРІВ ДО ЕКСПРЕСУ (API)
 // ==========================================
-app.use('/api/services', serviceRoutes);
-app.use('/api/clients', clientRoutes);
-app.use('/api/appointments', appointmentRoutes);
-app.use('/api/calendar', calendarRoutes);
-
+app.use('/api/services', authMiddleware, serviceRoutes);
+app.use('/api/clients', authMiddleware, clientRoutes);
+app.use('/api/appointments', authMiddleware, appointmentRoutes);
+app.use('/api/calendar', authMiddleware, calendarRoutes);
+app.use('/api/auth', authRoutes);
 app.get('/', (req, res) => res.send('Сервер Studio 23 API працює!'));
 
-// КРИТИЧНО ДЛЯ VERCEL: Експортуємо наш додаток (запуск через app.listen у хмарі робить сам Vercel)
+if (require.main === module) {
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => {
+    console.log(`🚀 Локальний сервер запущено на http://localhost:${PORT}`);
+  });
+}
+
 module.exports = app;

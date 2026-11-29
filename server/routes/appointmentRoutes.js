@@ -4,6 +4,7 @@ router.use(express.json());
 const Appointment = require('../models/Appointment');
 const Service = require('../models/Service');
 const Client = require('../models/Client');
+const formatPhoneNumber = require('../utils/formatPhoneNumber');
 
 // Створення нового запису клієнта (POST /api/appointments)
 router.post('/', async (req, res) => {
@@ -14,20 +15,11 @@ router.post('/', async (req, res) => {
     if (!targetService)
       return res.status(404).json({ message: 'Послугу не знайдено' });
 
-    const pureDigits = clientPhone.replace(/\D/g, '');
-    let formattedPhone = '';
-
-    if (pureDigits.length === 10 && pureDigits.startsWith('0')) {
-      formattedPhone = `+38${pureDigits}`;
-    } else if (pureDigits.length === 12 && pureDigits.startsWith('380')) {
-      formattedPhone = `+${pureDigits}`;
-    } else {
-      formattedPhone = `+${pureDigits}`;
-    }
+    const formattedPhone = formatPhoneNumber(clientPhone);
 
     await Client.findOneAndUpdate(
-      { phone: formattedPhone },
-      { name: clientName },
+      { phone: formattedPhone, masterId: req.user.userId },
+      { name: clientName, masterId: req.user.userId },
       { upsert: true, new: true, setDefaultsOnInsert: true },
     );
 
@@ -40,6 +32,7 @@ router.post('/', async (req, res) => {
           ? Number(customPrice)
           : targetService.price,
       date,
+      masterId: req.user.userId,
     });
 
     res.status(201).json(await newAppointment.save());
@@ -53,6 +46,7 @@ router.get('/', async (req, res) => {
   try {
     const { date } = req.query;
     let filter = {};
+    filter.masterId = req.user.userId;
     if (date) {
       const start = new Date(date);
       start.setHours(0, 0, 0, 0);
@@ -73,7 +67,10 @@ router.get('/', async (req, res) => {
 // Видалення візиту клієнта (DELETE /api/appointments/:id)
 router.delete('/:id', async (req, res) => {
   try {
-    const deleted = await Appointment.findByIdAndDelete(req.params.id);
+    const deleted = await Appointment.findOneAndDelete({
+      _id: req.params.id,
+      masterId: req.user.userId,
+    });
     if (!deleted) return res.status(404).json({ message: 'Запис не знайдено' });
     res.status(200).json({ message: 'Успішно видалено' });
   } catch (error) {
@@ -88,25 +85,16 @@ router.put('/:id', async (req, res) => {
     const targetService = await Service.findById(serviceId);
     if (!targetService)
       return res.status(404).json({ message: 'Послугу не знайдено в прайсі' });
-    const pureDigits = clientPhone.replace(/\D/g, '');
-    let formattedPhone = '';
-
-    if (pureDigits.length === 10 && pureDigits.startsWith('0')) {
-      formattedPhone = `+38${pureDigits}`;
-    } else if (pureDigits.length === 12 && pureDigits.startsWith('380')) {
-      formattedPhone = `+${pureDigits}`;
-    } else {
-      formattedPhone = `+${pureDigits}`;
-    }
+    const formattedPhone = formatPhoneNumber(clientPhone);
 
     await Client.findOneAndUpdate(
-      { phone: formattedPhone },
-      { name: clientName },
+      { phone: formattedPhone, masterId: req.user.userId },
+      { name: clientName, masterId: req.user.userId },
       { upsert: true, new: true },
     );
 
-    const updatedAppointment = await Appointment.findByIdAndUpdate(
-      appointmentId,
+    const updatedAppointment = await Appointment.findOneAndUpdate(
+      { _id: appointmentId, masterId: req.user.userId },
       {
         clientName,
         clientPhone: formattedPhone,
@@ -116,6 +104,7 @@ router.put('/:id', async (req, res) => {
             ? Number(customPrice)
             : targetService.price,
         date: date,
+        masterId: req.user.userId,
       },
       { new: true },
     );
