@@ -1,8 +1,7 @@
-const API_URL =
-  typeof window !== 'undefined' &&
-  window.location.hostname.includes('netlify.app')
-    ? 'beauty-app-8vlw.vercel.app'
-    : ''; // Порожній рядок, бо Vite використовує proxy. При деплої це полегшить життя.
+const API_URL = import.meta.env.PROD
+  ? 'https://beauty-app-8vlw.vercel.app'
+  : '';
+
 export const API = {
   SERVICES: `${API_URL}/api/services`,
   CLIENTS: `${API_URL}/api/clients`,
