@@ -294,6 +294,23 @@ function App() {
     setIsAppointmentPopupOpen(true);
   };
 
+  const handleUpdateService = async (id, updatedData) => {
+    try {
+      const res = await authFetch(`${API.SERVICES}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedData),
+      });
+      if (res.ok) {
+        // Оновлюємо список послуг на екрані
+        const r = await authFetch(API.SERVICES);
+        setServices(await r.json());
+      }
+    } catch (error) {
+      console.error('Помилка оновлення послуги:', error);
+    }
+  };
+
   const handleDeleteService = async (id) => {
     if (!window.confirm('Видалити цю послугу з прайс-листа?')) return;
     try {
@@ -468,6 +485,7 @@ function App() {
                   services={services}
                   setIsNewServicePopupOpen={setIsNewServicePopupOpen}
                   handleDeleteService={handleDeleteService}
+                  handleUpdateService={handleUpdateService}
                 />
               }
             />
