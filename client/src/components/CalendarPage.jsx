@@ -1,5 +1,5 @@
 import React from 'react';
-import {ChevronLeft, ChevronRight} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Coffee, CalendarCheck } from 'lucide-react';
 
 function CalendarPage({
   analytics,
@@ -9,6 +9,7 @@ function CalendarPage({
   selectedDate,
   handleDayClick,
   monthStats,
+  daysOff,
 }) {
   return (
     <div className="space-y-4 animate-fade-in">
@@ -76,6 +77,7 @@ function CalendarPage({
               .toISOString()
               .split('T')[0];
             const isSelected = dateStr === selectedDate;
+            const isDayOff = daysOff?.includes(dateStr);
             const count = monthStats[dayNum] || 0;
 
             return (
@@ -86,9 +88,22 @@ function CalendarPage({
                 <button
                   type="button"
                   onClick={() => handleDayClick(day)}
-                  className={`w-10 h-10 text-sm font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center ${isSelected ? 'bg-pink-600 text-white shadow-md shadow-pink-200 dark:shadow-none scale-105' : 'bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
+                  className={`w-10 h-10 text-sm font-bold rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center ${
+                    isSelected
+                      ? 'bg-pink-600 text-white shadow-md shadow-pink-200 dark:shadow-none scale-105'
+                      : isDayOff
+                        ? 'bg-red-100 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/40'
+                        : 'bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
+                  }`}
                 >
-                  {dayNum}
+                  <span className="leading-none">{dayNum}</span>
+                  {isDayOff && (
+                    <span
+                      className={`w-1 h-1 rounded-full mt-1 ${
+                        isSelected ? 'bg-white' : 'bg-red-500'
+                      }`}
+                    ></span>
+                  )}
                 </button>
                 {count > 0 && (
                   <span

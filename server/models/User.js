@@ -23,6 +23,7 @@ const UserSchema = new mongoose.Schema(
       enum: ['admin', 'user'],
       default: 'user',
     },
+    daysOff: { type: [String], default: [] },
   },
   {
     timestamps: true,

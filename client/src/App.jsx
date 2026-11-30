@@ -16,6 +16,8 @@ import {
   CalendarPlus,
   Phone,
   Sparkles,
+  Coffee,
+  CalendarCheck,
 } from 'lucide-react';
 
 import { API, authFetch } from './api';
@@ -33,6 +35,10 @@ function App() {
   const [isDarkMode, setIsDarkMode] = useState(() => {
     return localStorage.getItem('theme') === 'dark';
   }); // Стейт для відкриття/закриття меню профілю (вихід, налаштування)
+
+  // Стейт для вихідного дня (для календаря)
+  const [daysOff, setDaysOff] = useState([]);
+
   // Дані з бази
   const [services, setServices] = useState([]);
   const [analytics, setAnalytics] = useState({
@@ -142,6 +148,13 @@ function App() {
       .then((res) => res.json())
       .then((data) => setServices(data));
     loadClientsData();
+    authFetch(`${API.CALENDAR}/day-off`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.daysOff)) {
+          setDaysOff(data.daysOff);
+        }
+      });
   }, [user]);
 
   useEffect(() => {
@@ -261,6 +274,9 @@ function App() {
         await loadMonthStats();
         await loadClientsData();
         setEditingAppointmentId(null);
+      } else {
+        const errData = await responce.json();
+        console.error(errData.message || 'Цей день є вихідним!');
       }
     } catch (error) {
       console.error(error);
@@ -277,6 +293,22 @@ function App() {
       loadMonthStats();
     } catch (error) {
       console.error(error);
+    }
+  };
+
+  const handleToggleDayOff = async (date) => {
+    try {
+      const res = await authFetch(`${API.CALENDAR}/toggle-day-off`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setDaysOff(data.daysOff);
+      }
+    } catch (error) {
+      console.error('Помилка зміни вихідного дня:', error);
     }
   };
 
@@ -462,6 +494,7 @@ function App() {
                   selectedDate={selectedDate}
                   handleDayClick={handleDayClick}
                   monthStats={monthStats}
+                  daysOff={daysOff}
                 />
               }
             />
@@ -497,13 +530,34 @@ function App() {
               <div className="bg-white dark:bg-slate-900 dark:border-slate-800 w-full max-w-sm rounded-2xl border border-slate-100 p-5 shadow-xl max-h-[85vh] flex flex-col">
                 {/* Шапка попапу */}
                 <div className="flex justify-between items-center mb-3">
-                  <h3 className="font-black text-slate-800 dark:text-slate-100 text-sm uppercase tracking-wider">
-                    Розклад:{' '}
-                    {new Date(selectedDate).toLocaleDateString('uk-UA', {
-                      day: 'numeric',
-                      month: 'short',
-                    })}
-                  </h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-black text-slate-800 dark:text-slate-100 text-sm uppercase tracking-wider">
+                      Розклад:{' '}
+                      {new Date(selectedDate).toLocaleDateString('uk-UA', {
+                        day: 'numeric',
+                        month: 'short',
+                      })}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleDayOff(selectedDate)}
+                      className={`text-[10px] font-bold px-2 py-1 rounded-lg border cursor-pointer transition-colors ${
+                        daysOff.includes(selectedDate)
+                          ? 'bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-400 dark:border-emerald-800/50'
+                          : 'bg-slate-100 text-slate-500 border-slate-200 hover:text-red-500 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+                      }`}
+                    >
+                      {daysOff.includes(selectedDate) ? (
+                        <span className="flex items-center gap-2 bg-emerald-50 text-emerald-600 border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/50">
+                          <CalendarCheck size={12} /> Зробити робочим
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-2 bg-red-50 text-red-600 border-red-200 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-400 dark:border-red-800/50">
+                          <Coffee size={12} /> Зробити вихідним
+                        </span>
+                      )}
+                    </button>
+                  </div>
                   <button
                     type="button"
                     onClick={() => {
@@ -529,18 +583,27 @@ function App() {
 
                     // Якщо слот вільний або це перша година візиту — рендеримо його
                     if (!slot.isBusy) {
+                      const isDayOff = daysOff.includes(selectedDate);
                       return (
                         <div
                           key={slot.time}
-                          onClick={() => handleFreeSlotClick(slot.time)}
-                          className="flex justify-between items-center px-3 py-2 bg-white dark:bg-slate-900 border border-slate-100  dark:border-slate-800 text-slate-400 hover:border-pink-300 rounded-xl text-xs font-medium cursor-pointer transition-all"
+                          onClick={() =>
+                            !isDayOff && handleFreeSlotClick(slot.time)
+                          }
+                          className={`flex justify-between items-center px-3 py-2 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 text-slate-400 rounded-xl text-xs font-medium transition-all ${
+                            isDayOff
+                              ? 'opacity-50 cursor-not-allowed'
+                              : 'hover:border-pink-300 cursor-pointer'
+                          }`}
                         >
                           <div className="flex items-center gap-3">
                             <span className="font-bold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
                               {slot.time}
                             </span>
                             <span className="italic text-[11px] text-slate-300 dark:text-slate-500">
-                              Вільна година (записати)
+                              {isDayOff
+                                ? 'Вихідний день (запис закрито)'
+                                : 'Вільна година (записати)'}
                             </span>
                           </div>
                         </div>
@@ -761,6 +824,11 @@ function App() {
                         required
                         className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-hidden focus:border-pink-500 focus:bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:focus:bg-slate-800 dark:[color-scheme:dark]"
                       />
+                      {daysOff.includes(appointmentDate || selectedDate) && (
+                        <p className="text-[10px] font-bold text-red-500 mt-1">
+                          Цей день позначено як вихідний
+                        </p>
+                      )}
                     </div>
                     <div>
                       <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
@@ -807,7 +875,7 @@ function App() {
                       Оберіть послугу
                     </label>
                     <select
-                      value={selectedService}
+                      value={selectedService || ''}
                       onChange={(e) => handleServiceChange(e.target.value)}
                       required
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-hidden focus:border-pink-500 focus:bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:focus:bg-slate-800"
@@ -836,8 +904,9 @@ function App() {
                     />
                   </div>
                   <button
+                    disabled={daysOff.includes(appointmentDate || selectedDate)}
                     type="submit"
-                    className="w-full bg-pink-600 hover:bg-pink-700 text-white text-sm font-bold py-2.5 rounded-xl cursor-pointer shadow-xs shadow-pink-100 dark:shadow-none"
+                    className="w-full bg-pink-600 hover:bg-pink-700 text-white text-sm font-bold py-2.5 rounded-xl cursor-pointer shadow-xs shadow-pink-100 dark:shadow-none disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Зберегти запис
                   </button>

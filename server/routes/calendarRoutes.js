@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const Appointment = require('../models/Appointment');
+const User = require('../models/User.js');
+
 
 // Кількість записів на кожен день місяця (GET /api/calendar/month-stats)
 router.get('/month-stats', async (req, res) => {
@@ -95,4 +97,33 @@ router.get('/day', async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+
+router.get('/day-off', async (req, res) => {
+  try {
+    const user = await User.findById(req.user.userId);
+    res.status(200).json({ daysOff: user.daysOff });
+  } catch (error) {
+    console.error('Помилка при отриманні вихідних днів:', error.message);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/toggle-day-off', async (req, res) => {
+  try {
+    const user = await User.findById(req.user.userId);
+    if (user.daysOff.includes(req.body.date)) {
+      user.daysOff = user.daysOff.filter((day) => day !== req.body.date);
+    } else {
+      user.daysOff.push(req.body.date);
+    }
+
+    await user.save();
+    
+    res.status(200).json({ daysOff: user.daysOff, message: 'Вихідний день успішно змінено' });
+  } catch (error) {
+    console.error('Помилка при зміні вихідного дня:', error.message);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

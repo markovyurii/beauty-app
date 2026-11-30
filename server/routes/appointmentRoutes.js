@@ -5,11 +5,17 @@ const Appointment = require('../models/Appointment');
 const Service = require('../models/Service');
 const Client = require('../models/Client');
 const formatPhoneNumber = require('../utils/formatPhoneNumber');
+const User = require('../models/User.js');
 
 // Створення нового запису клієнта (POST /api/appointments)
 router.post('/', async (req, res) => {
   try {
     const { clientName, clientPhone, serviceId, date, customPrice } = req.body;
+    const dateOnly = String(date).split('T')[0];
+    const user = await User.findById(req.user.userId);
+    if (user?.daysOff?.includes(dateOnly)) {
+      return res.status(400).json({ message: 'Цей день є вихідним' });
+    }
 
     const targetService = await Service.findById(serviceId);
     if (!targetService)
@@ -81,6 +87,15 @@ router.delete('/:id', async (req, res) => {
 router.put('/:id', async (req, res) => {
   try {
     const { clientName, clientPhone, serviceId, date, customPrice } = req.body;
+    if (date) {
+      const dateOnly = String(date).split('T')[0];
+      const user = await User.findById(req.user.userId);
+      if (user?.daysOff?.includes(dateOnly)) {
+        return res
+          .status(400)
+          .json({ message: 'Неможливо перенести запис на вихідний день!' });
+      }
+    }
     const appointmentId = req.params.id;
     const targetService = await Service.findById(serviceId);
     if (!targetService)
