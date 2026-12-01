@@ -118,9 +118,7 @@ app.get('/api/analytics', authMiddleware, async (req, res) => {
       1,
     );
 
-    const checkLimit = new Date(now);
-    checkLimit.setDate(checkLimit.getDate() + 1);
-
+   
     const [dayResult, monthResult] = await Promise.all([
       Appointment.aggregate([
         {
@@ -147,7 +145,7 @@ app.get('/api/analytics', authMiddleware, async (req, res) => {
             date: {
               $gte: startOfMonth,
               $lt: endOfMonth,
-              $lte: checkLimit,
+              $lte: now,
             },
           },
         },
