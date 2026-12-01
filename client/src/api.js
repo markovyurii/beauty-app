@@ -9,6 +9,7 @@ export const API = {
   APPOINTMENTS: `${API_URL}/api/appointments`,
   CALENDAR: `${API_URL}/api/calendar`,
   ANALYTICS: `${API_URL}/api/analytics`,
+  PUBLIC: `${API_URL}/api/public`,
 };
 
 export const authFetch = async (url, options = {}) => {

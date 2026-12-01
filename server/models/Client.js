@@ -21,10 +21,16 @@ const ClientSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
+    telegramChatId: {
+      type: String,
+      default: '',
+      trim: true,
+    },
   },
 
   {
     timestamps: true,
   },
 );
+ClientSchema.index({ phone: 1, masterId: 1 }, { unique: true });
 module.exports = mongoose.model('Client', ClientSchema);

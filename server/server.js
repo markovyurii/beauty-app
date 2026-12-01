@@ -12,6 +12,8 @@ const clientRoutes = require('./routes/clientRoutes');
 const appointmentRoutes = require('./routes/appointmentRoutes');
 const calendarRoutes = require('./routes/calendarRoutes');
 const authRoutes = require('./routes/authRoutes');
+const publicRoutes = require('./routes/publicRoutes');
+const telegramRoutes = require('./routes/telegramRoutes');
 
 //Імпортуємо authMiddleware для авторизації
 const authMiddleware = require('./middleware/authMiddleware');
@@ -21,7 +23,7 @@ const app = express();
 app.use(
   cors({
     origin: '*',
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
     allowedHeaders: [
       'Content-Type',
       'Authorization',
@@ -52,6 +54,10 @@ async function connectToMongoDB() {
       })
       .then(() => {
         console.log('[DB] MongoDB успішно підключена');
+        mongoose.connection
+          .collection('clients')
+          .dropIndex('phone_1')
+          .catch(() => {});
       })
       .catch((error) => {
         mongoConnectionPromise = null;
@@ -76,6 +82,8 @@ app.use(async (req, res, next) => {
     });
   }
 });
+
+app.use('/api/public', publicRoutes);
 
 // ==========================================
 // 📊 ЕНДПОІНТ АНАЛІТИКИ (ЗАЛІЗОБЕТОННО ВИПРАВЛЕНИЙ З $)
@@ -166,6 +174,8 @@ app.get('/api/analytics', authMiddleware, async (req, res) => {
     });
   }
 });
+
+app.use('/api/telegram', telegramRoutes);
 
 // ==========================================
 // 🛣 ПІДКЛЮЧЕННЯ РОУТЕРІВ ДО ЕКСПРЕСУ (API)

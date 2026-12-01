@@ -23,6 +23,11 @@ const UserSchema = new mongoose.Schema(
       enum: ['admin', 'user'],
       default: 'user',
     },
+    telegramChatId: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     daysOff: { type: [String], default: [] },
   },
   {
