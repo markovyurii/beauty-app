@@ -54,16 +54,16 @@ const LandingPage = () => {
   const POPULAR_SERVICES = [
     {
       name: 'Комплекс: зняття + манікюр + гель-лак',
-      duration: '90 хв',
-      price: '650 ₴',
+      duration: '90 ',
+      price: '650 ',
     },
-    { name: 'Нарощування нігтів (гель)', duration: '150 хв', price: '950 ₴' },
+    { name: 'Нарощування нігтів (гель)', duration: '150 х', price: '950 ' },
     {
       name: 'Педикюр комплексний (пальчики + стопа)',
-      duration: '90 хв',
-      price: '750 ₴',
+      duration: '90 ',
+      price: '750 ',
     },
-    { name: 'Корекція та фарбування брів', duration: '60 хв', price: '400 ₴' },
+    { name: 'Корекція та фарбування брів', duration: '60 ', price: '400 ' },
   ];
 
   const MASTERS = [
@@ -193,12 +193,12 @@ const LandingPage = () => {
                     {service.name}
                   </h3>
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
-                    <Clock size={12} /> {service.duration}
+                    <Clock size={12} /> {service.duration}хв
                   </span>
                 </div>
                 <div className="flex flex-col items-end gap-1.5 shrink-0">
                   <span className="font-black text-pink-600 text-base">
-                    {service.price}
+                    {service.price}₴
                   </span>
                   <Link
                     className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-pink-50 text-pink-600 hover:bg-pink-600 hover:text-white transition-colors"
