@@ -193,12 +193,12 @@ const LandingPage = () => {
                     {service.name}
                   </h3>
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
-                    <Clock size={12} /> {service.duration}хв
+                    <Clock size={12} /> {service.duration} хв
                   </span>
                 </div>
                 <div className="flex flex-col items-end gap-1.5 shrink-0">
                   <span className="font-black text-pink-600 text-base">
-                    {service.price}₴
+                    {service.price} грн
                   </span>
                   <Link
                     className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-pink-50 text-pink-600 hover:bg-pink-600 hover:text-white transition-colors"
@@ -221,33 +221,41 @@ const LandingPage = () => {
             Команда майстрів
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {masters.map((master) => (
-              <div
-                key={master.name}
-                className="bg-white rounded-2xl border border-slate-100 p-5 shadow-2xs text-center flex flex-col items-center space-y-3 hover:border-pink-200 transition-all"
-              >
-                <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-pink-600 to-rose-400 text-white font-black text-2xl flex items-center justify-center shadow-md shadow-pink-100">
-                  {master.name.charAt(0)}
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-slate-900 text-base">
-                    {master.name}
-                  </h3>
-                  <p className="text-xs font-medium text-slate-500 mt-0.5">
-                    {master.role}
-                  </p>
-                  <span className="inline-block mt-2 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">
-                    {master.exp}
-                  </span>
-                </div>
-                <Link
-                  to={`/booking?masterId=${master._id}`}
-                  className="w-full mt-2 py-2 rounded-xl bg-slate-900 hover:bg-pink-600 text-white text-xs font-bold transition-colors"
-                >
-                  Обрати майстра
-                </Link>
-              </div>
-            ))}
+            {masters.map((master, idx) => (
+  <div
+    key={master._id}
+    className="group relative bg-white rounded-3xl p-6 border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-pink-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col items-center text-center"
+  >
+    {/* Аватар з мʼяким ореолом */}
+    <div className="relative mb-4">
+      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-pink-500 to-rose-600 text-white font-black text-2xl flex items-center justify-center shadow-lg shadow-pink-500/25 group-hover:scale-105 transition-transform duration-300">
+        {master.name.charAt(0).toUpperCase()}
+      </div>
+    </div>
+
+    {/* Імʼя та спеціалізація */}
+    <h3 className="text-lg font-extrabold text-slate-900 tracking-tight">
+      {master.name}
+    </h3>
+    <p className="text-xs font-medium text-slate-500 mt-1">
+      {master.specialization || MASTERS[idx]?.role || 'Майстер Студії 23'}
+    </p>
+
+    {/* Бейдж досвіду */}
+    <span className="mt-3.5 inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-pink-50 text-pink-600 border border-pink-100">
+      {master.exp || MASTERS[idx]?.exp || 'Досвідчений майстер'}
+    </span>
+
+    {/* Кнопка переходу на запис */}
+    <Link
+      to={`/booking?masterId=${master._id}`}
+      className="mt-6 w-full py-3 px-4 rounded-2xl bg-slate-900 group-hover:bg-pink-600 text-white text-xs font-bold tracking-wide transition-colors duration-300 shadow-sm"
+    >
+      Обрати майстра →
+    </Link>
+  </div>
+))}
+
           </div>
         </section>
       </main>
